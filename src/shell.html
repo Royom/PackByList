@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'sha256-__STYLE_HASH__'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Pack only the files on your list into a ZIP, with their folders intact. Works offline.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23077660'/%3E%3Cpath fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round' d='M7 12l11-6 11 6v12l-11 6-11-6zM7 12l11 6 11-6M18 18v12'/%3E%3Cpath stroke='%23ffe09a' stroke-width='3' d='M12 9l11 6v6' fill='none'/%3E%3C/svg%3E">
+  <title>PackByList</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5a.9.9 0 0 1 1.3-.8l12 7.6a.85.85 0 0 1 0 1.4l-12 7.6a.9.9 0 0 1-1.3-.8z"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.6"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8m-8 4h5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M8 4.4l9 5V13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10.4" fill="#077660"/><path d="M7.5 12.3 18 6.6l10.5 5.7v11.4L18 29.4 7.5 23.7ZM7.5 12.3 18 18l10.5-5.7M18 18v11" fill="none" stroke="white" stroke-width="2.1" stroke-linejoin="round"/><path d="M12.5 9.3 23.4 15v5" stroke="#ffdb82" fill="none" stroke-width="3.2" stroke-linejoin="round"/></svg>
+      PackByList
+    </div>
+    <div class="tools">
+      <span class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span data-t="local"></span></span>
+      <button type="button" id="language" class="link"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span></span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Please enable JavaScript to use this local tool. 请启用 JavaScript 后在本机使用。</noscript>
+  <section class="intro" aria-labelledby="heading">
+    <div>
+      <h1 id="heading" data-t="title"></h1>
+      <p data-t="intro"></p>
+    </div>
+    <button id="sample" class="secondary"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-t="sample"></span></button>
+    <button id="reset" class="secondary" hidden><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg><span data-t="reset"></span></button>
+  </section>
+  <section class="desk" aria-labelledby="heading">
+    <div id="demoNotice" class="demo" hidden></div>
+    <div class="inputs">
+      <div class="field">
+        <div class="field-title">
+          <label for="names"><span class="step">1</span><span data-t="list"></span></label>
+          <button class="link" id="paste"><svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg><span data-t="paste"></span></button>
+          <button class="link" id="clear" hidden data-t="clear"></button>
+        </div>
+        <div class="pad">
+          <div aria-hidden="true" id="numbers"></div>
+          <textarea id="names" wrap="off" rows="6" autocomplete="off" autocapitalize="off"
+                    spellcheck="false" aria-describedby="nameHelp"></textarea>
+        </div>
+        <p class="hint" id="nameHelp" data-t="nameHelp"></p>
+      </div>
+      <div class="field">
+        <div class="field-title">
+          <label for="directory"><span class="step">2</span><span data-t="folder"></span></label>
+          <span class="small" id="fileCount"></span>
+        </div>
+        <div id="drop" class="drop">
+          <svg class="art" viewBox="0 0 124 88" aria-hidden="true">
+            <ellipse cx="61" cy="78" rx="49" ry="5" fill="#14332a" opacity=".07"/>
+            <path d="M17 65 12 21c-.4-3.6 2-6 5-6h27c3 0 5 1 7 3l6 6h44c3 0 5 2 5 5v40c0 4-3 7-7 7H25c-4 0-7-3-8-11" fill="#ed9d36"/>
+            <g transform="rotate(-9 57 38)"><rect x="28" y="12" width="53" height="48" rx="4" fill="#fffaee" stroke="#e0d9c7" stroke-width="1.4"/></g>
+            <g transform="rotate(8 68 36)">
+              <rect x="43" y="6" width="51" height="57" rx="4" fill="white" stroke="#d3ddd9" stroke-width="1.4"/>
+              <path stroke="#b0c2b9" stroke-width="3" stroke-linecap="round" d="M54 17h16m-16 8h28m-28 8h23"/>
+            </g>
+            <path d="M17 70 24 38c.8-4 3-6 7-6h73c5 0 7 3 6 7l-7 32c-.6 3.3-3 5-6 5H23c-4 0-7-2-6-6" fill="#ffc353"/>
+            <path d="M24 38c.7-4 3-6 7-6h72c5 0 7 2 7 6" stroke="#ffdc8a" stroke-width="2" fill="none"/>
+            <path d="M34 46h22" stroke="#fff5d7" stroke-width="4" stroke-linecap="round"/>
+            <g class="sticker"><circle cx="96" cy="64" r="15.5" fill="#087760" stroke="#f7fbf8" stroke-width="3"/><path d="m90 64 4.5 4.5L102 60" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+          </svg>
+          <div class="drop-title"><b id="rootName" dir="auto"></b><span id="folderPrompt"></span><span id="browse"></span></div>
+          <div class="drop-description" id="folderInfo"></div>
+          <input type="file" id="directory" webkitdirectory aria-describedby="folderHelp" title="">
+        </div>
+        <p id="folderHelp" class="hint" data-t="folderHelp"></p>
+      </div>
+    </div>
+    <div id="alert" role="alert" hidden></div>
+    <div class="actionbar">
+      <div class="state" role="status" aria-live="polite" aria-atomic="true">
+        <div class="state-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></div>
+        <div class="state-body">
+          <strong id="stateTitle"></strong>
+          <span id="stateDetail"></span>
+          <progress id="progress" value="0" max="1" hidden></progress>
+        </div>
+      </div>
+      <button id="save" class="primary" disabled><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span></span></button>
+      <button id="cancel" class="secondary" hidden data-t="cancel"></button>
+    </div>
+  </section>
+  <section id="review" hidden aria-labelledby="reviewTitle">
+    <div class="report-title">
+      <h2 id="reviewTitle" data-t="review"></h2>
+      <div id="filters" role="group"></div>
+      <button class="link" id="missingCopy" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-t="copyMissing"></span></button>
+    </div>
+    <ul id="rows"></ul>
+    <div id="pages" hidden>
+      <button id="previous" class="secondary" data-t="previous"></button>
+      <span id="pageNumber"></span>
+      <button id="next" class="secondary" data-t="next"></button>
+    </div>
+  </section>
+  <details id="instructions">
+    <summary><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span data-t="how"></span><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></summary>
+    <ul><li data-t="rule1"></li><li data-t="rule2"></li><li data-t="rule3"></li><li data-t="rule4"></li></ul>
+  </details>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="modalHead"><h2 id="modalTitle"></h2><button id="close" class="link"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <p id="modalInfo"></p>
+  <div id="modalBody"></div>
+  <div id="modalButtons"></div>
+</dialog>
+<script>/* SCRIPT */</script>
+</body>
+</html>

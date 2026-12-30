@@ -1,0 +1,16 @@
+{
+  "name": "packbylist",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paste a file list, pick a folder and pack the matching originals into a ZIP.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs && node scripts/build.mjs --check",
+    "test:ui": "node test/ui/browser.cjs",
+    "test:scale": "node test/scale.cjs"
+  },
+  "devDependencies": { "playwright": "1.66.1" }
+}

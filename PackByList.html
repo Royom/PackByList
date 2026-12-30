@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VY0kbLTcS9eQ2Yof3RVYn5QadpJ/AgtZeUKdO/mBgxs='; style-src 'sha256-PeN/xpsdgKdanV1JarIgcp+W1S2GH+9ro7FZm9eH/QY='; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Pack only the files on your list into a ZIP, with their folders intact. Works offline.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23077660'/%3E%3Cpath fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round' d='M7 12l11-6 11 6v12l-11 6-11-6zM7 12l11 6 11-6M18 18v12'/%3E%3Cpath stroke='%23ffe09a' stroke-width='3' d='M12 9l11 6v6' fill='none'/%3E%3C/svg%3E">
+  <title>PackByList</title>
+  <style>
+:root {
+  color-scheme: light;
+  --page: #f6f8f7;
+  --paper: #fff;
+  --ink: #172d28;
+  --text: #384e48;
+  --muted: #61736d;
+  --rule: #dce4df;
+  --tint: #edf8f3;
+  --green: #08745e;
+  --deep: #055a49;
+  --amber: #935407;
+  --warn-bg: #fff5de;
+  --red: #aa342b;
+  --red-bg: #ffefec;
+  --input-height: 188px;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", "Microsoft YaHei", monospace;
+  font: 15px/1.55 "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p, ul { margin: 0 }
+body { min-height: 100vh }
+button, input, textarea { font: inherit; color: inherit }
+button, summary, input[type=file] { cursor: pointer; -webkit-tap-highlight-color: transparent }
+button, summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  line-height: 1.4;
+  font-weight: 600;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+button:disabled { cursor: default }
+:focus-visible { outline: 3px solid #188f79; outline-offset: 4px }
+textarea { resize: none }
+button:active:not(:disabled) { transform: translateY(1px) }
+::selection { background: #c7eadb; color: var(--ink) }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden }
+.icon {
+  width: 18px; height: 18px;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+}
+.wrap { width: min(1024px, calc(100% - 88px)); margin: 0 auto }
+header { border-bottom: 1px solid var(--rule); background: var(--paper) }
+.bar, .brand, .tools, .privacy, .intro, .field-title, .field-title label,
+.actionbar, .state, .report-title, #filters, #pages, .modalHead, #modalButtons { display: flex; align-items: center }
+.bar, .intro, .field-title, .actionbar, .report-title, .modalHead { justify-content: space-between; gap: 16px }
+.bar { height: 72px }
+.brand { gap: 10px; font-weight: 720; font-size: 22px; letter-spacing: -.8px }
+.privacy { gap: 6px; color: var(--muted); font-size: 13px; font-weight: 500 }
+.privacy .icon { color: var(--green); width: 16px; height: 16px }
+.tools { gap: 20px }
+.tools .link { color: var(--text); font-weight: 500; gap: 7px }
+.privacy::after { content: ""; width: 1px; height: 17px; background: var(--rule); margin-left: 14px }
+.link { color: var(--green); border-radius: 4px; gap: 6px; font-size: 14px; min-height: 30px }
+.link .icon { width: 17px; height: 17px }
+.link:hover:not(:disabled), summary:hover { color: var(--deep); text-decoration: underline; text-underline-offset: 4px }
+main { padding: 48px 0 40px }
+.intro { margin-bottom: 25px; align-items: center }
+h1 { font-size: clamp(29px, 3vw, 38px); letter-spacing: -1.25px; line-height: 1.27; font-weight: 710 }
+:lang(zh) h1 { letter-spacing: -.7px; font-size: clamp(28px, 3vw, 34px) }
+.intro p { margin-top: 10px; color: var(--muted); font-size: 16px }
+.secondary, .primary, .choose {
+  border-radius: 10px;
+  padding: 11px 17px;
+  border: 1px solid #cedad4;
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: 0 1px 2px #11251c06;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+.secondary .icon { color: var(--green); width: 17px; height: 17px }
+.secondary:hover:not(:disabled), .choose:hover { background: #f3faf7; border-color: #7dac99; color: var(--deep) }
+.secondary:disabled, .link:disabled { opacity: .55 }
+.desk {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  box-shadow: 0 6px 20px -8px #182f2520, 0 1px 3px #0c281507;
+}
+.demo { padding: 13px 26px; background: #e8f6f1; color: var(--deep); font-size: 14px; border-radius: 17px 17px 0 0 }
+.inputs { padding: 24px 28px 22px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px }
+.field { min-width: 0 }
+.field-title { min-height: 32px; margin-bottom: 13px; gap: 8px; flex-wrap: wrap }
+.field-title label { font-weight: 650; gap: 9px; font-size: 17px; letter-spacing: -.25px }
+.step {
+  display: inline-grid; place-items: center;
+  width: 24px; height: 24px; background: #e6f4ee; color: #086e56;
+  font: 650 13px/1 "Segoe UI", sans-serif;
+  border-radius: 8px;
+}
+.small, .hint { font-size: 13px; color: var(--muted) }
+.hint { margin-top: 10px; line-height: 1.55 }
+.pad, .drop { border-radius: 12px; height: var(--input-height); position: relative }
+.pad { display: flex; border: 1px solid #cddad3; overflow: hidden }
+.pad:focus-within, .drop:focus-within {
+  border-color: #16866d;
+  box-shadow: 0 0 0 3px #15846619;
+}
+#numbers, #names {
+  font: 15px/26px var(--mono);
+  padding: 14px 15px;
+  white-space: pre;
+  tab-size: 4;
+}
+#numbers {
+  text-align: right;
+  padding-inline: 12px;
+  min-width: 44px;
+  font-size: 13px;
+  background: #f7f9f8; color: #5a7067;
+  border-right: 1px solid #e7ede9;
+  user-select: none; overflow: hidden;
+}
+#names { width: 100%; min-width: 0; height: 100%; display: block; border: 0; outline: none; background: transparent; overflow: auto; border-radius: 0 }
+#names::placeholder { color: #64766e; opacity: 1 }
+.drop {
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  border: 1.5px dashed #a8bfb4;
+  padding: 12px; background: #f7fbf9;
+  text-align: center;
+  gap: 5px;
+  transition: border-color .15s, background .15s;
+}
+.drop:hover, .drop.over { background: #effaf4; border-color: var(--green) }
+.drop.over { box-shadow: inset 0 0 0 2px var(--green) }
+#directory {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; border: 0; padding: 0; margin: 0; z-index: 1;
+}
+#directory::file-selector-button { cursor: pointer }
+.art { width: 100px; height: 72px; margin-bottom: 5px; flex-shrink: 0 }
+.sticker, #rootName:empty { display: none }
+.loaded .sticker { display: inline }
+.drop-title { max-width: 100%; font-weight: 600; font-size: 16px; overflow-wrap: anywhere }
+#rootName { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#browse { color: var(--green); text-decoration: underline; text-underline-offset: 4px }
+.loaded #browse { font-size: 14px; display: inline-block; margin-top: 4px }
+.drop-description { font-size: 13px; color: var(--muted) }
+#alert {
+  margin: 0 28px 16px; border-radius: 10px;
+  padding: 12px 16px; background: var(--red-bg); color: var(--red);
+  font-weight: 500; overflow-wrap: anywhere;
+}
+.actionbar {
+  border-top: 1px solid #e4eae7; padding: 20px 28px;
+  background: #fcfdfc; border-radius: 0 0 17px 17px;
+}
+.state { gap: 12px; min-width: 0 }
+.state-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #edf1ee; color: #566d64; flex-shrink: 0 }
+.state-icon .icon { width: 22px; height: 22px }
+[data-state="done"] .state-icon { background: var(--tint); color: var(--green) }
+[data-state="attention"] .state-icon { color: var(--amber); background: var(--warn-bg) }
+.state-body { min-width: 0; overflow-wrap: anywhere }
+.state strong { font-size: 15px; font-weight: 600; display: block; color: var(--text) }
+#stateDetail { font-size: 13px; color: var(--muted); white-space: pre-wrap }
+progress { width: min(100%, 320px); height: 6px; display: block; margin-top: 6px; accent-color: var(--green) }
+.primary {
+  min-width: 164px;
+  background: var(--green); border-color: var(--green); box-shadow: 0 2px 5px #125e4115;
+  color: white; font-size: 15px; padding: 13px 22px; gap: 9px;
+}
+.primary:hover:not(:disabled) { background: var(--deep); border-color: var(--deep) }
+.primary:disabled { background: #e5ebe8; color: #697c73; border-color: transparent; box-shadow: none }
+#review { margin-top: 27px; scroll-margin: 16px }
+h2 { font-size: 19px; font-weight: 650; letter-spacing: -.25px }
+#filters { gap: 6px; flex-wrap: wrap; margin: 12px 0 }
+.filter { padding: 7px 13px; color: var(--muted); font-size: 13px; border-radius: 8px; font-weight: 550 }
+.filter:hover { background: #e7ede9 }
+.filter[aria-pressed=true] { color: #fff; background: #24493f }
+.filter[data-kind-filter=ambiguous]:not([aria-pressed=true]) { background: var(--warn-bg); color: var(--amber) }
+.filter[data-kind-filter=invalid]:not([aria-pressed=true]) { background: var(--red-bg); color: var(--red) }
+#rows { padding: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px }
+.row { list-style: none; display: grid; align-items: center; gap: 15px; grid-template-columns: minmax(0, 35fr) minmax(0, 49fr) minmax(120px, 16fr); padding: 13px 20px; font-size: 14px }
+.row + .row { border-top: 1px solid #e8edea }
+.source, .detail, .option, #modalInfo { overflow-wrap: anywhere; white-space: pre-wrap }
+.source { display: flex; align-items: baseline; gap: 14px; font-weight: 600 }
+.line { min-width: 21px; flex-shrink: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400 }
+.detail { color: var(--muted) }
+.row-action { text-align: end }
+.tag { display: inline-block; padding: 4px 9px; background: #f0f3f1; border-radius: 7px; font-size: 13px; color: var(--muted); font-weight: 500 }
+[data-kind="matched"] .tag { color: var(--green); background: var(--tint) }
+[data-kind="missing"] .tag { color: var(--amber); background: var(--warn-bg) }
+[data-kind="invalid"] .tag { color: var(--red); background: var(--red-bg) }
+.choose { padding: 6px 10px; border-radius: 7px; font-size: 13px; color: var(--green) }
+[data-kind="ambiguous"] .choose { color: #81500c; background: var(--warn-bg); border-color: #e7c27e }
+[data-kind="ambiguous"] .choose:hover { border-color: var(--amber) }
+#pages { margin-top: 14px; justify-content: center; gap: 16px; font-size: 13px }
+#pages .secondary { padding: 8px 14px }
+#instructions { padding: 19px 4px 0; color: var(--muted); font-size: 13px }
+summary { border-radius: 4px; color: var(--muted); font-size: 13px; font-weight: 500; list-style: none; min-height: 28px }
+summary::-webkit-details-marker { display: none }
+summary .icon { width: 16px; height: 16px }
+summary .icon:last-child { width: 14px; height: 14px }
+details[open] summary .icon:last-child { transform: rotate(90deg) }
+details ul { padding: 11px 20px 0 23px; max-width: 850px }
+details li { margin-bottom: 6px }
+dialog {
+  color: var(--ink); background: var(--paper);
+  width: min(490px, calc(100% - 32px)); max-height: min(88vh, 720px);
+  border-radius: 16px; border: 1px solid #d8e0dc;
+  padding: 22px 24px; box-shadow: 0 20px 56px #0e201d27;
+}
+dialog::backdrop { background: #0f272357 }
+.modalHead .link { width: 32px; flex-shrink: 0; color: var(--text); border-radius: 7px }
+.modalHead .link:hover { background: var(--page) }
+#modalInfo { font-size: 14px; color: var(--muted); margin-top: 10px }
+#modalButtons { justify-content: end; gap: 10px; margin-top: 20px; flex-wrap: wrap }
+#modalButtons:empty { margin-top: 0 }
+#modalButtons .primary { min-width: 0; font-size: 14px; padding: 11px 20px }
+.options { display: grid; gap: 8px; max-height: 40vh; overflow: auto; margin: 8px -5px -5px; padding: 5px; grid-template-columns: minmax(0,1fr) }
+.option, .path-filter, .missing { width: 100%; border-radius: 9px; padding: 11px 14px; border: 1px solid var(--rule); background: white }
+.option { justify-content: start; text-align: start; font-weight: 500; display: block }
+.option:hover, .option[aria-pressed=true] { background: var(--tint); border-color: #79b09c; color: var(--deep) }
+.path-filter, .missing { display: block; margin-top: 12px }
+.missing { height: 175px }
+@media (min-width: 761px) and (max-height: 800px) {
+  :root { --input-height: 150px }
+  main { padding-top: 26px }
+  .bar { height: 60px }
+  .intro { margin-bottom: 20px }
+  .inputs { padding-top: 18px; padding-bottom: 16px }
+  .art { width: 86px; height: 59px }
+  .actionbar { padding-block: 15px }
+  #review { margin-top: 16px }
+  .field-title { margin-bottom: 9px }
+}
+@media (max-width: 960px) {
+  .wrap { width: calc(100% - 48px) }
+  .inputs { gap: 18px; padding-inline: 20px }
+  .actionbar { padding-inline: 20px }
+  .hint { font-size: 12.5px }
+}
+@media (max-width: 760px) {
+  :root { --input-height: 144px }
+  main { padding-top: 26px }
+  .bar { height: 62px }
+  .brand { font-size: 20px }
+  .brand svg { width: 31px; height: 31px }
+  .intro { margin-bottom: 20px }
+  .intro p { font-size: 14px; margin-top: 7px }
+  .inputs { grid-template-columns: minmax(0,1fr); padding: 18px; gap: 18px }
+  .field-title { margin-bottom: 8px }
+  .hint { margin-top: 6px }
+  .drop { height: 135px; gap: 2px }
+  .art { height: 56px; width: 82px; margin-bottom: 4px }
+  .state-icon { display: none }
+  .row { padding: 13px 16px; grid-template-columns: minmax(0,1fr) auto; gap: 5px 12px }
+  .source { gap: 8px }
+  .detail { grid-row: 2; font-size: 13px }
+  .row-action { grid-column: 2; grid-row: 1 / span 2 }
+  #alert { margin-inline: 18px }
+}
+@media (max-width: 560px) {
+  .wrap { width: calc(100% - 30px) }
+  .privacy { display: none }
+  .intro { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 10px }
+  .intro > div { display: contents }
+  .intro p { grid-column: 1 / -1; grid-row: 2; margin-top: 0 }
+  .intro button { padding: 8px 11px; font-size: 13px; gap: 5px }
+  .intro button .icon { width: 15px; height: 15px }
+  h1, :lang(zh) h1 { font-size: 24px }
+  .actionbar { padding: 15px 18px 18px; flex-direction: column; align-items: stretch; gap: 12px }
+  .primary { width: 100% }
+  #modalButtons .primary { width: auto }
+  .state strong { font-size: 14px }
+  .desk { border-radius: 15px }
+  .inputs { padding: 15px; gap: 15px }
+  #numbers { padding-inline: 8px; min-width: 32px }
+  #names { padding-inline: 11px; font-size: 16px }
+  .field-title label { font-size: 16px }
+  .drop-title { font-size: 15px }
+  .filter { padding: 6px 10px }
+  .source { display: block }
+  .line { display: inline-block; margin-right: 6px; min-width: 0 }
+  .row-action { max-width: 100px }
+  .tag { padding: 4px 7px }
+  dialog { padding: 17px }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important }
+}
+
+/* The review stays next to its controls on a laptop. */
+.report-title { margin-bottom: 12px; gap: 18px; flex-wrap: wrap }
+#filters { flex: 1; margin: 0 }
+.with-review main { padding-top: 26px }
+.with-review .intro { margin-bottom: 18px }
+.with-review .intro h1 { font-size: 30px }
+.with-review .intro p { margin-top: 5px; font-size: 14px }
+.with-review .demo { padding-block: 9px }
+.with-review .inputs { padding-block: 16px 19px }
+.with-review .field-title { margin-bottom: 8px }
+.with-review .hint { display: none }
+.with-review .actionbar { padding-block: 14px }
+.with-review .pad, .with-review .drop { height: 146px }
+.with-review .art { width: 78px; height: 48px; margin-bottom: 0 }
+.loaded .drop-description { font-size: 12px; line-height: 1.25 }
+.with-review #review { margin-top: 20px }
+.with-review .row { padding-block: 11px }
+@media (max-height: 800px) and (min-width: 761px) {
+  .with-review main { padding-top: 17px }
+  .with-review .intro { margin-bottom: 13px }
+  .with-review .intro h1 { font-size: 27px }
+  .with-review .intro p { display: none }
+  .with-review .demo { padding-block: 8px }
+  .with-review .inputs { padding-block: 13px }
+  .with-review .pad, .with-review .drop { height: 128px }
+  .with-review .art { height: 38px; margin-bottom: 0 }
+  .with-review .drop { padding-block: 6px; gap: 3px }
+  .with-review #names, .with-review #numbers { padding-block: 10px }
+  .with-review .actionbar { padding-block: 12px }
+  .with-review #review { margin-top: 16px }
+  .with-review .row { padding-block: 9px }
+}
+@media (max-width: 880px) {
+  .report-title { gap: 10px }
+  #filters { flex-basis: 100%; order: 3 }
+}
+@media (max-width: 760px) {
+  .with-review .intro h1 { font-size: 24px }
+  .with-review .intro p { display: none }
+  .with-review .drop { height: auto; min-height: 77px; padding-block: 8px; flex-direction: row; gap: 12px }
+  .with-review .drop-title { max-width: calc(100% - 76px); text-align: left }
+  .with-review .drop-description { display: none }
+  .with-review .art { height: 46px; width: 64px; margin: 0 }
+  .with-review .inputs { padding-block: 12px; gap: 10px }
+  .with-review .demo { padding: 9px 14px; font-size: 13px }
+  .with-review .field-title { margin-bottom: 6px }
+  .with-review main { padding-top: 16px }
+  .with-review .intro { margin-bottom: 13px }
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5a.9.9 0 0 1 1.3-.8l12 7.6a.85.85 0 0 1 0 1.4l-12 7.6a.9.9 0 0 1-1.3-.8z"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.6"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8m-8 4h5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M8 4.4l9 5V13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10.4" fill="#077660"/><path d="M7.5 12.3 18 6.6l10.5 5.7v11.4L18 29.4 7.5 23.7ZM7.5 12.3 18 18l10.5-5.7M18 18v11" fill="none" stroke="white" stroke-width="2.1" stroke-linejoin="round"/><path d="M12.5 9.3 23.4 15v5" stroke="#ffdb82" fill="none" stroke-width="3.2" stroke-linejoin="round"/></svg>
+      PackByList
+    </div>
+    <div class="tools">
+      <span class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span data-t="local"></span></span>
+      <button type="button" id="language" class="link"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span></span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Please enable JavaScript to use this local tool. 请启用 JavaScript 后在本机使用。</noscript>
+  <section class="intro" aria-labelledby="heading">
+    <div>
+      <h1 id="heading" data-t="title"></h1>
+      <p data-t="intro"></p>
+    </div>
+    <button id="sample" class="secondary"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-t="sample"></span></button>
+    <button id="reset" class="secondary" hidden><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg><span data-t="reset"></span></button>
+  </section>
+  <section class="desk" aria-labelledby="heading">
+    <div id="demoNotice" class="demo" hidden></div>
+    <div class="inputs">
+      <div class="field">
+        <div class="field-title">
+          <label for="names"><span class="step">1</span><span data-t="list"></span></label>
+          <button class="link" id="paste"><svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg><span data-t="paste"></span></button>
+          <button class="link" id="clear" hidden data-t="clear"></button>
+        </div>
+        <div class="pad">
+          <div aria-hidden="true" id="numbers"></div>
+          <textarea id="names" wrap="off" rows="6" autocomplete="off" autocapitalize="off"
+                    spellcheck="false" aria-describedby="nameHelp"></textarea>
+        </div>
+        <p class="hint" id="nameHelp" data-t="nameHelp"></p>
+      </div>
+      <div class="field">
+        <div class="field-title">
+          <label for="directory"><span class="step">2</span><span data-t="folder"></span></label>
+          <span class="small" id="fileCount"></span>
+        </div>
+        <div id="drop" class="drop">
+          <svg class="art" viewBox="0 0 124 88" aria-hidden="true">
+            <ellipse cx="61" cy="78" rx="49" ry="5" fill="#14332a" opacity=".07"/>
+            <path d="M17 65 12 21c-.4-3.6 2-6 5-6h27c3 0 5 1 7 3l6 6h44c3 0 5 2 5 5v40c0 4-3 7-7 7H25c-4 0-7-3-8-11" fill="#ed9d36"/>
+            <g transform="rotate(-9 57 38)"><rect x="28" y="12" width="53" height="48" rx="4" fill="#fffaee" stroke="#e0d9c7" stroke-width="1.4"/></g>
+            <g transform="rotate(8 68 36)">
+              <rect x="43" y="6" width="51" height="57" rx="4" fill="white" stroke="#d3ddd9" stroke-width="1.4"/>
+              <path stroke="#b0c2b9" stroke-width="3" stroke-linecap="round" d="M54 17h16m-16 8h28m-28 8h23"/>
+            </g>
+            <path d="M17 70 24 38c.8-4 3-6 7-6h73c5 0 7 3 6 7l-7 32c-.6 3.3-3 5-6 5H23c-4 0-7-2-6-6" fill="#ffc353"/>
+            <path d="M24 38c.7-4 3-6 7-6h72c5 0 7 2 7 6" stroke="#ffdc8a" stroke-width="2" fill="none"/>
+            <path d="M34 46h22" stroke="#fff5d7" stroke-width="4" stroke-linecap="round"/>
+            <g class="sticker"><circle cx="96" cy="64" r="15.5" fill="#087760" stroke="#f7fbf8" stroke-width="3"/><path d="m90 64 4.5 4.5L102 60" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+          </svg>
+          <div class="drop-title"><b id="rootName" dir="auto"></b><span id="folderPrompt"></span><span id="browse"></span></div>
+          <div class="drop-description" id="folderInfo"></div>
+          <input type="file" id="directory" webkitdirectory aria-describedby="folderHelp" title="">
+        </div>
+        <p id="folderHelp" class="hint" data-t="folderHelp"></p>
+      </div>
+    </div>
+    <div id="alert" role="alert" hidden></div>
+    <div class="actionbar">
+      <div class="state" role="status" aria-live="polite" aria-atomic="true">
+        <div class="state-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></div>
+        <div class="state-body">
+          <strong id="stateTitle"></strong>
+          <span id="stateDetail"></span>
+          <progress id="progress" value="0" max="1" hidden></progress>
+        </div>
+      </div>
+      <button id="save" class="primary" disabled><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span></span></button>
+      <button id="cancel" class="secondary" hidden data-t="cancel"></button>
+    </div>
+  </section>
+  <section id="review" hidden aria-labelledby="reviewTitle">
+    <div class="report-title">
+      <h2 id="reviewTitle" data-t="review"></h2>
+      <div id="filters" role="group"></div>
+      <button class="link" id="missingCopy" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-t="copyMissing"></span></button>
+    </div>
+    <ul id="rows"></ul>
+    <div id="pages" hidden>
+      <button id="previous" class="secondary" data-t="previous"></button>
+      <span id="pageNumber"></span>
+      <button id="next" class="secondary" data-t="next"></button>
+    </div>
+  </section>
+  <details id="instructions">
+    <summary><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span data-t="how"></span><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></summary>
+    <ul><li data-t="rule1"></li><li data-t="rule2"></li><li data-t="rule3"></li><li data-t="rule4"></li></ul>
+  </details>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="modalHead"><h2 id="modalTitle"></h2><button id="close" class="link"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <p id="modalInfo"></p>
+  <div id="modalBody"></div>
+  <div id="modalButtons"></div>
+</dialog>
+<script>
+(() => {
+'use strict'
+// Paths in the index are relative to exactly one selected folder, with "/" separators.
+// Canonical forms are lookup keys only. Downloads keep the spelling on disk.
+const LIMITS = Object.freeze({
+  rows: 50_000, files: 120_000, text: 8 * 1024 * 1024, bytes: 512 * 1024 * 1024
+})
+
+function problem(code, detail = '') {
+  return Object.assign(new Error(code), { code, detail })
+}
+
+// Greek uppercase sigma lowercases contextually. A suffix must not change a stem.
+const fold = value => value.normalize('NFC').toLowerCase().replaceAll('ς','σ').normalize('NFC')
+const invalidChars = /[\x00-\x1f\x7f<>:"|?*\u200b\u202a-\u202e\u2066-\u2069\ufeff]/u
+
+function buildIndex(root, entries) {
+  if (entries.length > LIMITS.files) throw problem('tooManyFiles')
+  const byName = new Map()
+  const byPath = new Map()
+  const seen = new Set()
+
+  function add(map, key, entry) {
+    const bucket = map.get(key)
+    if (bucket) bucket.push(entry)
+    else map.set(key, [entry])
+  }
+
+  for (const entry of entries) {
+    if (seen.has(entry.path)) throw problem('duplicatePath', entry.path)
+    seen.add(entry.path)
+    const path = fold(entry.path)
+    const name = path.slice(path.lastIndexOf('/') + 1)
+    add(byName, name, entry)
+    add(byPath, path, entry)
+    // Never loosen a dotted query such as "contract.pdf" into "contract.pdf.exe".
+    const dot = name.lastIndexOf('.')
+    if (dot > 0 && dot === name.indexOf('.') && dot < name.length - 1) {
+      add(byName, name.slice(0, dot), entry)
+      add(byPath, path.slice(0, path.lastIndexOf('.')), entry)
+    }
+  }
+  return { root, rootKey: fold(root) + '/', size: entries.length, byName, byPath }
+}
+
+function parseLine(raw, index) {
+  if (raw.includes('\t')) return { error: 'columns' }
+  let start = 0, end = raw.length
+  while (raw[start] === ' ') start++
+  while (end > start && raw[end - 1] === ' ') end--
+  const padded = raw.slice(start, end)
+  if (padded.startsWith('"') && padded.endsWith('"')) return asQuery(padded.slice(1, -1))
+  // Honor a literal leading space on disk. Only fall back to clipping ASCII
+  // padding when the line as pasted cannot identify any file.
+  if (padded !== raw) {
+    const literal = asQuery(raw)
+    if (!literal.error && optionsFor(index, literal).length) return literal
+  }
+  return asQuery(padded)
+}
+
+function asQuery(name) {
+  const path = name.replaceAll('\\', '/')
+  const explicit = path.startsWith('./')
+  const value = explicit ? path.slice(2) : path
+  if (!value || invalidChars.test(value) || value.split('/').some(part =>
+    !part || part === '.' || part === '..' || /[. ]$/u.test(part))) {
+    return { error: 'invalidName' }
+  }
+  return { name, value: fold(value), explicit, key: fold(path) }
+}
+
+function optionsFor(index, query) {
+  const { value, explicit } = query
+  if (!explicit && !value.includes('/')) return index.byName.get(value) || []
+  const exact = index.byPath.get(value) || []
+  if (explicit || !value.startsWith(index.rootKey)) return exact
+  // Both "Box/f.txt" and "f.txt" can exist under a folder named Box.
+  const relative = index.byPath.get(value.slice(index.rootKey.length)) || []
+  return exact.length ? (relative.length ? [...exact, ...relative] : exact) : relative
+}
+
+function match(index, text, choices = new Map()) {
+  if (text.length > LIMITS.text) throw problem('tooMuchText')
+  const lines = text.replace(/^\ufeff/, '').split(/\r\n?|\n/, LIMITS.rows + 2)
+  if (lines.length > LIMITS.rows && !(lines.length === LIMITS.rows + 1 && lines.at(-1) === '')) {
+    throw problem('tooManyRows')
+  }
+  const rows = [], files = []
+  const counts = { matched: 0, missing: 0, ambiguous: 0, skipped: 0, duplicate: 0, invalid: 0 }
+  const queries = new Map()
+  const selected = new Map()
+
+  function append(row, kind) {
+    row.kind = kind
+    rows.push(row)
+    counts[kind]++
+  }
+
+  lines.forEach((raw, i) => {
+    if (!raw.trim()) return
+    const query = parseLine(raw, index)
+    const row = { line: i + 1, input: query.name ?? raw.trim(), key: query.key }
+    if (query.error) {
+      row.error = query.error
+      return append(row, 'invalid')
+    }
+    if (queries.has(query.key)) {
+      row.sameAs = queries.get(query.key)
+      return append(row, 'duplicate')
+    }
+    queries.set(query.key, row.line)
+    const options = optionsFor(index, query)
+    if (!options.length) return append(row, 'missing')
+    let file = options[0]
+    if (options.length > 1) {
+      row.options = options
+      const path = choices.get(query.key)
+      if (path === '') return append(row, 'skipped')
+      file = path === undefined ? undefined : options.find(candidate => candidate.path === path)
+      if (!file) return append(row, 'ambiguous')
+    }
+    row.file = file
+    row.byStem = fold(file.path.split('/').at(-1)) !== query.value.split('/').at(-1)
+    if (selected.has(file.path)) {
+      row.sameAs = selected.get(file.path)
+      return append(row, 'duplicate')
+    }
+    selected.set(file.path, row.line)
+    files.push(file)
+    append(row, 'matched')
+  })
+
+  const partial = counts.missing + counts.skipped > 0
+  const ready = files.length > 0 && !counts.ambiguous && !counts.invalid
+  return { rows, files, counts, partial, ready }
+}
+
+// Classic ZIP, method 0 (STORE), UTF-8. No ZIP64 or data descriptors are needed
+// within our size/count limits. Each CRC covers the exact chunks put in the ZIP.
+const encodePath = new TextEncoder()
+const reserved = /^(?:con|prn|aux|nul|clock\$|conin\$|conout\$|(?:com|lpt)[1-9¹²³])$/iu
+const forbidden = /[\\\x00-\x1f\x7f<>:"|?*\u200b\u202a-\u202e\u2066-\u2069\ufeff\ud800-\udfff]/u
+
+function checkPath(path, seen) {
+  const parts = path.split('/')
+  let key = ''
+  for (const [i, part] of parts.entries()) {
+    const base = part.split('.')[0].trimEnd()
+    if (!part || forbidden.test(part) || /[. ]$/u.test(part) || reserved.test(base)) {
+      throw problem('unsafePath', path)
+    }
+    // Track every ancestor. A file "A" and the directory in "a/b" also conflict.
+    key += '/' + part.normalize('NFC').toUpperCase().toLowerCase()
+    const isFile = i === parts.length - 1
+    const old = seen.get(key)
+    if (old && (old.isFile || isFile || part !== old.part)) throw problem('collision', path)
+    if (!old) seen.set(key, { part, isFile })
+  }
+}
+
+// Advancing the same check incrementally lets the page repaint between slow
+// filesystem metadata reads. An unfinished check never produces a usable size.
+function inspectBatch(entries) {
+  if (!entries.length) throw problem('emptyZip')
+  if (entries.length >= 0xffff) throw problem('tooManyEntries')
+  const seen = new Map()
+  let cursor = 0, bytes = 22, payload = 0
+  return (amount = entries.length) => {
+    const end = Math.min(cursor + amount, entries.length)
+    for (; cursor < end; cursor++) {
+      const {path, file} = entries[cursor]
+      checkPath(path, seen)
+      const length = encodePath.encode(path).length
+      if (length > 0xffff) throw problem('unsafePath', path)
+      const size = file.size
+      if (!Number.isSafeInteger(size) || size < 0) throw problem('badSize', path)
+      payload += size
+      bytes += 30 + 46 + length * 2 + size
+      if (bytes > LIMITS.bytes) throw problem('tooLarge')
+    }
+    return cursor === entries.length ? { bytes, payload } : null
+  }
+}
+
+function inspectZip(entries) {
+  return inspectBatch(entries)()
+}
+
+const crcTable = Uint32Array.from({length: 256}, (_, value) => {
+  for (let i = 0; i < 8; i++) {
+    value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1
+  }
+  return value
+})
+
+function updateCrc(crc, bytes) {
+  for (let i = 0; i < bytes.length; i++) {
+    crc = crcTable[(crc ^ bytes[i]) & 255] ^ (crc >>> 8)
+  }
+  return crc
+}
+
+function zipTime(modified) {
+  const d = new Date(modified)
+  if (!Number.isFinite(d.getTime()) || d.getFullYear() < 1980) return [0, 33]
+  if (d.getFullYear() > 2107) return [(23 << 11) | (59 << 5) | 29, (127 << 9) | (12 << 5) | 31]
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+  return [time, date]
+}
+
+function headers({path, file}, crc, offset) {
+  const name = encodePath.encode(path)
+  const local = new Uint8Array(30 + name.length)
+  const central = new Uint8Array(46 + name.length)
+  const l = new DataView(local.buffer)
+  const c = new DataView(central.buffer)
+  const [time, date] = zipTime(file.lastModified)
+  l.setUint32(0, 0x04034b50, true)
+  l.setUint16(4, 20, true)
+  l.setUint16(6, 0x0800, true)
+  l.setUint16(10, time, true)
+  l.setUint16(12, date, true)
+  l.setUint32(14, crc, true)
+  l.setUint32(18, file.size, true)
+  l.setUint32(22, file.size, true)
+  l.setUint16(26, name.length, true)
+  local.set(name, 30)
+  c.setUint32(0, 0x02014b50, true)
+  c.setUint16(4, 20, true)
+  central.set(local.subarray(4, 30), 6)
+  c.setUint32(42, offset, true)
+  central.set(name, 46)
+  return { local, central }
+}
+
+function trailer(count, length, offset) {
+  const bytes = new Uint8Array(22)
+  const v = new DataView(bytes.buffer)
+  v.setUint32(0, 0x06054b50, true)
+  v.setUint16(8, count, true)
+  v.setUint16(10, count, true)
+  v.setUint32(12, length, true)
+  v.setUint32(16, offset, true)
+  return bytes
+}
+
+// File.arrayBuffer() cannot itself be cancelled. Stop waiting when cancelled,
+// detach the listener and ignore late data, including a late read error.
+async function smallRead(file, signal) {
+  if (!signal) return file.arrayBuffer()
+  signal.throwIfAborted()
+  let abort
+  const cancelled = new Promise((_, reject) => {
+    abort = () => reject(signal.reason)
+    signal.addEventListener('abort', abort, {once:true})
+  })
+  try {
+    return await Promise.race([file.arrayBuffer(), cancelled])
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
+
+async function snapshot(entry, signal, advance) {
+  const chunks = []
+  let reader
+  let crc = -1, size = 0
+  const cancel = () => { reader.cancel().catch(() => {}) }
+  try {
+    // For small files, a single read avoids per-stream latency in WebKit.
+    if (entry.file.size <= 1024 * 1024 && entry.file.arrayBuffer) {
+      const value = new Uint8Array(await smallRead(entry.file, signal))
+      signal?.throwIfAborted()
+      if (value.byteLength !== entry.file.size) throw new Error('Size changed')
+      // arrayBuffer() has already made an independent copy.
+      chunks.push(value)
+      return { chunks, crc: ~updateCrc(crc, value) >>> 0, unreported: value.byteLength }
+    }
+    reader = entry.file.stream().getReader()
+    signal?.addEventListener('abort', cancel, {once: true})
+    while (true) {
+      signal?.throwIfAborted()
+      const {done, value} = await reader.read()
+      signal?.throwIfAborted()
+      if (done) break
+      size += value.byteLength
+      if (size > entry.file.size) throw new Error('Size increased')
+      crc = updateCrc(crc, value)
+      // Snapshot the bytes now. Reusing the live File could re-read changed data.
+      chunks.push(new Blob([value]))
+      await advance(value.byteLength)
+    }
+    if (size !== entry.file.size) throw new Error('Short read')
+    return { chunks, crc: ~crc >>> 0 }
+  } catch (cause) {
+    if (reader) cancel()
+    signal?.throwIfAborted()
+    throw problem('readFailed', entry.path)
+  } finally {
+    signal?.removeEventListener('abort', cancel)
+    reader?.releaseLock()
+  }
+}
+
+async function makeZip(entries, {signal, onProgress} = {}) {
+  signal?.throwIfAborted()
+  const {bytes, payload} = inspectZip(entries)
+  const pieces = [], directory = []
+  // Group tiny files into a single immutable Blob to avoid one browser
+  // storage handle per file. Seal each group before processing more data.
+  let group = [], groupBytes = 0
+  function seal() {
+    if (!group.length) return
+    pieces.push(new Blob(group))
+    group = []
+    groupBytes = 0
+  }
+  let count = 0, offset = 0, dirLength = 0, processed = 0
+  let lastPaint = performance.now()
+  const advance = async n => {
+    processed += n
+    if (performance.now() - lastPaint < 45) return
+    onProgress?.({count, total: entries.length, processed, payload})
+    await new Promise(resolve => setTimeout(resolve, 0))
+    lastPaint = performance.now()
+  }
+  while (count < entries.length) {
+    signal?.throwIfAborted()
+    // Bound concurrent reads to eight small files or one large stream.
+    let end = count
+    while (end < entries.length && end - count < 8 && entries[end].file.size <= 1024 * 1024) end++
+    const batch = entries.slice(count, Math.max(count + 1, end))
+    const saved = await Promise.all(batch.map(entry => snapshot(entry, signal, advance)))
+    signal?.throwIfAborted()
+    let completed = 0
+    for (const {chunks, crc, unreported = 0} of saved) {
+      const entry = entries[count++]
+      const {local, central} = headers(entry, crc, offset)
+      group.push(local)
+      for (const chunk of chunks) group.push(chunk)
+      groupBytes += local.byteLength + entry.file.size
+      if (group.length >= 512 || groupBytes >= 2 * 1024 * 1024) seal()
+      directory.push(central)
+      offset += local.byteLength + entry.file.size
+      dirLength += central.byteLength
+      completed += unreported
+    }
+    await advance(completed)
+  }
+  onProgress?.({count, total: entries.length, processed, payload})
+  signal?.throwIfAborted()
+  seal()
+  const zip = new Blob([...pieces, ...directory, trailer(count, dirLength, offset)],
+    {type: 'application/zip'})
+  if (zip.size !== bytes) throw problem('zipSize')
+  return zip
+}
+
+const words = {
+  local: ['Files stay on this device', '文件仅在本机处理'],
+  title: ['Pack just the files on your list', '按清单打包文件'],
+  intro: ['Paste a column of filenames. Get a ZIP with the original folders intact.', '粘贴一列文件名，从文件夹中找出对应文件，保留原目录打包成 ZIP。'],
+  sample: ['Try an example', '试用示例'],
+  reset: ['Start over', '重新开始'],
+  list: ['File list', '文件清单'],
+  paste: ['Paste', '粘贴'],
+  clear: ['Clear list', '清空列表'],
+  placeholder: ['Invoice 024.pdf\nSKU-0081\nDesign/cover.png', '报价单 024.pdf\nSKU-0081\n设计稿/封面.png'],
+  nameHelp: ['One name or relative path per line. You may omit extensions.', '每行一个文件名或相对路径。文件名可以不带扩展名。'],
+  folder: ['Source folder', '源文件夹'],
+  pick: ['Drop a folder here or ', '拖入一个文件夹，或'],
+  browse: ['browse', '点击选择'],
+  change: ['Change folder', '更换文件夹'],
+  inside: ['Includes subfolders. Originals stay untouched.', '包含子文件夹，不改动原文件'],
+  keepStill: ['Keep the originals unchanged until download.', '下载开始前请勿改动源文件'],
+  folderHelp: ['Your browser may say “Upload”. Nothing is sent anywhere.', '即使浏览器提示“上传”，文件也不会发送到网络。'],
+  fileCount: ['{0} files', '{0} 个文件'],
+  demo: ['Example · Choose one of the two matching files below.', '示例模式 · 试试在下方的两份同名文件中选一份。'],
+  demoDone: ['Example · Start over to use your own files.', '示例模式 · 点击「重新开始」换成自己的文件。'],
+  resolve: ['Choose between matching paths ({0})', '请从同名文件中选择 · {0} 项'],
+  paused: ['Check the message above', '请先处理上方提示'],
+  demoRoot: ['Sample orders', '订单示例'],
+  needBoth: ['Waiting for a list and a folder', '等待清单和文件夹'],
+  needNames: ['Paste your file list to start matching', '粘贴文件清单即可匹配'],
+  needFolder: ['Choose a folder to find these files', '选择文件夹后自动匹配'],
+  nameCount: ['{0} lines in the list', '清单共 {0} 行'],
+  selected: ['{0} files selected', '已选中 {0} 个文件'],
+  nothing: ['No files selected', '还没有选中文件'],
+  waiting: ['Review {0} items below', '请核对下方 {0} 项'],
+  save: ['Download ZIP', '下载 ZIP'],
+  saveOnly: ['Download {0} only', '仅下载已选的 {0} 份'],
+  pending: ['Preparing ZIP…', '正在打包…'],
+  progress: ['{0} of {1} files · {2}', '已完成 {0} / {1} 个文件 · {2}'],
+  reviewDownload: ['Your browser may number duplicate names. Check the latest ZIP before sharing.', '同名包可能被浏览器自动编号，发送前请核对本次下载。'],
+  requested: ['Download started', '已发起下载'],
+  ready: ['Ready to download', '可以下载了'],
+  cancelled: ['Cancelled. No ZIP was created.', '已取消，未生成 ZIP。'],
+  cancel: ['Cancel', '取消'],
+  folderBusy: ['Reading the folder…', '正在读取文件夹…'],
+  check: ['Checking your list…', '正在核对清单…'],
+  review: ['Check your list', '核对清单'],
+  summary: ['Keep these paths inside the ZIP', 'ZIP 中保留以下相对路径'],
+  copyMissing: ['Copy missing names', '复制未找到的名称'],
+  copied: ['Missing names copied', '已复制未找到的名称'],
+  missingTitle: ['Missing names', '未找到的名称'],
+  copyManual: ['Select all and copy this list as plain text.', '全选下方内容，以纯文本复制。'],
+  pasteManual: ['Click inside the list and press Ctrl+V or ⌘V to paste.', '请点击文件清单，用 Ctrl+V 或 ⌘V 粘贴。'],
+  filters: ['Filter list results', '筛选核对结果'],
+  all: ['All', '全部'],
+  matched: ['Selected', '已选中'],
+  missing: ['Not found', '未找到'],
+  ambiguous: ['Ambiguous', '同名'],
+  skipped: ['Skipped', '已跳过'],
+  invalid: ['Check input', '请修改'],
+  duplicate: ['Duplicate', '重复'],
+  previous: ['Previous', '上一页'],
+  next: ['Next', '下一页'],
+  same: ['Same as line {0} · included at most once', '与第 {0} 行重复，最多打包一次'],
+  choose: ['Choose from {0}', '从 {0} 份中选'],
+  reselect: ['Change', '重选'],
+  noMatch: ['No matching name in this folder', '此文件夹中未匹配到'],
+  noPick: ['Excluded from the ZIP', '不放入 ZIP'],
+  filterPaths: ['Filter by path', '按目录筛选'],
+  showMore: ['Show more paths', '显示更多路径'],
+  byStem: ['Matched without the extension', '按不带扩展名的名称匹配'],
+  selectTitle: ['Which file do you need?', '要打包哪一份？'],
+  selectHint: ['{0} matches {1} paths. Select one, or put each full relative path on its own line to include more.', '“{0}”匹配到 {1} 个路径。选一份，若需要多份，请在清单里逐行填写相对路径。'],
+  skip: ['Skip this line', '跳过此行'],
+  close: ['Close', '关闭'],
+  partialTitle: ['Download a partial ZIP?', '只打包已选中的文件？'],
+  partialBody: ['Selected files ({0}) keep their relative paths. Missing ({1}) and skipped ({2}) items stay out, along with the list itself.', '将按相对目录打包 {0} 个文件。未找到 {1} 项，主动跳过 {2} 项。压缩包不会夹带清单或报告。'],
+  continue: ['Download ZIP', '确认下载 ZIP'],
+  how: ['Matching rules & limits', '匹配规则与使用限制'],
+  rule1: ['Names match across subfolders, ignoring case and using Unicode NFC. A name with no dot can also match a single extension. We never guess a prefix.', '文件名在全部子目录中查找，忽略大小写并使用 Unicode NFC。没有点号的名称还可以匹配一个扩展名，不按前缀猜测。'],
+  rule2: ['Use folder/name or folder\\name for a relative path. The outer folder name is optional. Start with ./ for an exact relative path. Review the actual paths before sharing.', '相对路径可用 目录/文件名 或 目录\\文件名。最外层文件夹名称可省略。用 ./ 强制从所选目录开始。发送前请核对实际路径。'],
+  rule3: ['Only files the browser can see are checked. Hidden, unavailable or restricted items may be missing. Keep the folder unchanged until the download starts.', '只核对浏览器能读取的项目，隐藏、离线或无权访问的文件可能不可见。打包期间请勿改动目录。'],
+  rule4: ['One folder, up to 120,000 files and 50,000 lines. The ZIP keeps subfolders, excludes the outer folder and stores the original bytes without compression. Limit: 512 MiB including headers.', '一次选择一个文件夹，最多 12 万个文件、5 万行。ZIP 保留子目录，不带最外层文件夹，原样存储不缩小体积。含目录信息最多 512 MiB。'],
+  folderCancelled: ['No files were read. Wait a moment, then try again or click to choose a folder.', '没有读到文件。请稍候重试，或点击选择文件夹。'],
+  folderConflict: ['Two folder selections overlapped. Choose the intended folder again.', '两次选择重叠，已清除源文件夹。请重新选择要打包的目录。'],
+  folderOnly: ['Drop one folder in the folder area, or click to choose it.', '请在文件夹区域拖入一个文件夹，或点击选择。'],
+  folderEmpty: ['No readable files. Choose a folder containing local files.', '没有读到文件。请换一个包含本地文件的目录。'],
+  folderFailed: ['Could not read the folder. Choose a local copy again.', '无法读取该文件夹。请确认文件已在本地，重新选择目录。'],
+  tooManyFiles: ['Choose a smaller folder with at most 120,000 files.', '文件超过 12 万个，请改选一个较小的子目录。'],
+  tooManyRows: ['Split your list into batches of up to 50,000 lines.', '清单过长，请每次粘贴不超过 5 万行。'],
+  tooMuchText: ['Use a shorter list, up to 8 million characters.', '文本过长，请拆成每份不超过 800 万字符的清单。'],
+  columns: ['Paste one column at a time.', '检测到多列，请只复制一列。'],
+  invalidName: ['Use a plain filename or relative path without wildcards or hidden controls.', '请用文件名或相对路径，移除通配符和不可见控制字符。'],
+  duplicatePath: ['Duplicate path. Reselect a single folder.', '出现重复路径，请重新选择一个文件夹。'],
+  unsafePath: ['This path cannot be extracted reliably on Windows. Remove the line or rename a copy.', '该路径在 Windows 上可能无法解压。请移除对应行，或先给文件副本改名。'],
+  collision: ['Paths would collide on extraction. Specify different files or export them separately.', '解压时路径会冲突。请核对大小写和同名目录，分开打包。'],
+  badSize: ['Cannot determine the file size. Select the folder again.', '无法确定文件大小，请重新选择文件夹。'],
+  tooLarge: ['This ZIP would exceed 512 MiB. Split your list into smaller batches.', 'ZIP 将超过 512 MiB，请把清单分成几批。'],
+  readFailed: ['Could not read the original. Check access, keep files unchanged and select the folder again.', '文件可能已变动或无法读取。请确认访问权限，保持文件不变并重新选择文件夹。'],
+  failed: ['Could not finish. Try a smaller batch in a recent desktop browser.', '未能完成。请减少本批文件数量，或改用新版桌面浏览器。'],
+  unsupported: ['Folder selection is unavailable. Open this page in a current desktop browser.', '当前浏览器无法选择目录，请用新版桌面浏览器打开。']
+}
+
+const $ = id => document.getElementById(id)
+const list = $('names'), modal = $('modal')
+let directory = $('directory')
+const PAGE_SIZE = 50
+const language = navigator.languages?.[0] || navigator.language || 'en'
+let zh = /^zh/i.test(language)
+let index = null, result = null, preview = null, example = false
+let job = null, awaitingFolder = null, filter = 'all', page = 0, updateTimer
+let revision = 0
+let numberCount = 0
+let exampleText = ''
+let failure = null, notice = null, viewRows = []
+const choices = new Map()
+const supported = 'webkitdirectory' in directory && typeof File.prototype.stream === 'function'
+
+const singular = { fileCount: '1 file', selected: '1 file selected', nameCount: '1 line in the list', waiting: 'Review 1 item below' }
+function t(key, ...args) {
+  if (!zh && args[0] === '1' && Object.hasOwn(singular, key)) return singular[key]
+  return words[key][zh ? 1 : 0].replace(/\{(\d+)\}/g, (_, n) => args[n])
+}
+function number(n) { return n.toLocaleString('en-US') }
+function bytes(n) {
+  const units = ['B', 'KiB', 'MiB', 'GiB']
+  let i = 0
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++ }
+  return (i ? n.toFixed(1) : n) + ' ' + units[i]
+}
+function element(tag, cls, text) {
+  const el = document.createElement(tag)
+  if (cls) el.className = cls
+  if (text !== undefined) el.textContent = text
+  return el
+}
+function button(title, cls, action) {
+  const el = element('button', cls, title)
+  el.addEventListener('click', action)
+  return el
+}
+function localized() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en'
+  document.title = 'PackByList · ' + t('title')
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t) })
+  $('language').querySelector('span').textContent = zh ? 'English' : '中文'
+  $('language').setAttribute('lang', zh ? 'en' : 'zh-CN')
+  $('close').setAttribute('aria-label', t('close'))
+  $('filters').setAttribute('aria-label', t('filters'))
+  list.placeholder = t('placeholder')
+  notice = null
+  draw()
+}
+
+function showError(err) {
+  failure = err
+  const alert = $('alert')
+  alert.replaceChildren()
+  alert.hidden = !err
+  if (err) {
+    const key = Object.hasOwn(words, err.code) ? err.code : 'failed'
+    alert.textContent = t(key)
+    if (err.detail) alert.append(' ', element('bdi', '', err.detail))
+  }
+}
+
+function syncNumbers() {
+  const height = parseFloat(getComputedStyle(list).lineHeight) || 26
+  const first = Math.floor(list.scrollTop / height)
+  const lines = Array.from({length: Math.max(0, Math.min(18, numberCount - first))}, (_, i) => first + 1 + i)
+  $('numbers').textContent = lines.join('\n')
+  $('numbers').scrollTop = list.scrollTop - first * height
+}
+
+function controls() {
+  const busy = !!job || !!awaitingFolder
+  const hasData = !!index || !!list.value
+  $('sample').hidden = hasData
+  $('reset').hidden = !hasData
+  $('paste').hidden = !!list.value
+  $('clear').hidden = !list.value
+  $('demoNotice').hidden = !example
+  $('demoNotice').textContent = t(result?.counts.ambiguous ? 'demo' : 'demoDone')
+  document.body.classList.toggle('with-review', !!result?.rows.length)
+  $('drop').classList.toggle('loaded', !!index)
+  $('rootName').textContent = index?.root || ''
+  $('directory').title = index?.root || ''
+  $('folderPrompt').textContent = index ? '' : t('pick')
+  $('browse').textContent = index ? t('change') : t('browse')
+  $('folderInfo').textContent = t(index ? 'keepStill' : 'inside')
+  $('fileCount').textContent = index ? t('fileCount', number(index.size)) : ''
+  for (const el of [$('clear'), $('sample'), $('reset'), $('language'), $('paste'), list]) {
+    el.disabled = busy
+  }
+  directory.disabled = !!job || !supported
+  $('review').inert = busy
+  $('save').hidden = !!job
+  $('cancel').hidden = !job
+  $('progress').hidden = !job
+  $('save').disabled = busy || !!failure || !result?.ready || !preview
+  $('save').querySelector('span').textContent = result?.partial && result.ready ?
+    t('saveOnly', number(result.files.length)) : t('save')
+  numberCount = (list.value || list.placeholder).split('\n', LIMITS.rows + 1).length
+  syncNumbers()
+}
+
+function status(title, detail = '', state = '') {
+  $('stateTitle').textContent = title
+  $('stateDetail').textContent = detail
+  $('stateDetail').hidden = !detail
+  $('stateTitle').parentElement.parentElement.dataset.state = state
+}
+function updateStatus() {
+  if (job) return
+  if (failure) return status(t('paused'))
+  if (updateTimer || (result?.files.length && !preview)) return status(t('check'))
+  if (awaitingFolder) return status(t('folderBusy'))
+  if (notice) return status(notice.title, notice.detail, 'done')
+  if (!index) {
+    const count = list.value.trim() ? list.value.split('\n', LIMITS.rows + 1).filter(v => v.trim()).length : 0
+    return status(t(count ? 'needFolder' : 'needBoth'), count ? t('nameCount', number(count)) : '')
+  }
+  if (!result?.rows.length) return status(t('needNames'))
+  const c = result.counts
+  const left = c.invalid + c.ambiguous
+  const parts = []
+  if (preview) parts.push('ZIP ' + bytes(preview.bytes))
+  for (const k of ['missing','skipped','duplicate']) {
+    if (c[k]) parts.push(t(k) + ' ' + number(c[k]))
+  }
+  let primary = c.matched ? t('selected', number(c.matched)) : t('nothing')
+  if (left) {
+    if (c.matched) parts.unshift(primary)
+    primary = t(c.invalid ? 'waiting' : 'resolve', number(left))
+  }
+  status(primary, parts.join('  ·  '), left || c.missing || c.skipped ? 'attention' : 'done')
+}
+
+function changeFilter(key) {
+  filter = key
+  page = 0
+  renderReview()
+  $('filters').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})
+}
+function renderReview() {
+  const visible = !!result?.rows.length
+  $('review').hidden = !visible
+  $('rows').replaceChildren()
+  $('filters').replaceChildren()
+  viewRows = []
+  if (!visible) return
+  const {counts, rows} = result
+  $('missingCopy').hidden = !counts.missing
+  if (filter !== 'all' && !counts[filter]) { filter = 'all'; page = 0 }
+  for (const k of ['all','invalid','ambiguous','missing','matched','skipped','duplicate']) {
+    const count = k === 'all' ? rows.length : counts[k]
+    if (!count) continue
+    const b = button(t(k) + ' ' + number(count), 'filter', () => changeFilter(k))
+    b.dataset.kindFilter = k
+    b.setAttribute('aria-pressed', String(k === filter))
+    $('filters').append(b)
+  }
+  viewRows = filter === 'all' ? rows : rows.filter(r => r.kind === filter)
+  page = Math.min(page, Math.ceil(viewRows.length / PAGE_SIZE) - 1)
+  renderPage()
+}
+function renderPage() {
+  const start = page * PAGE_SIZE
+  const fragment = document.createDocumentFragment()
+  for (const row of viewRows.slice(start, start + PAGE_SIZE)) {
+    const item = element('li','row')
+    item.dataset.kind = row.kind
+    item.dataset.line = row.line
+    const source = element('div','source')
+    source.append(element('span','line',row.line), element('bdi','',row.input))
+    const detail = element('div','detail')
+    if (row.kind === 'duplicate') detail.textContent = t('same', row.sameAs)
+    else if (row.kind === 'invalid') detail.textContent = t(row.error)
+    else if (row.kind === 'missing') detail.textContent = t('noMatch')
+    else if (row.kind === 'skipped') detail.textContent = t('noPick')
+    else if (row.file) detail.append(element('bdi','',row.file.path))
+    else if (row.options) {
+      detail.append(element('bdi','',row.options[0].path), ' + ' + number(row.options.length - 1))
+    }
+    const action = element('div','row-action')
+    if (row.options) {
+      const b = button(row.kind === 'ambiguous' ? t('choose', number(row.options.length)) : t('reselect'),
+        'choose', () => choose(row))
+      b.setAttribute('aria-label', b.textContent + ' · ' + row.input)
+      action.append(b)
+    } else {
+      action.append(element('span','tag',t(row.kind)))
+    }
+    item.append(source, detail, action)
+    fragment.append(item)
+  }
+  $('rows').replaceChildren(fragment)
+  const total = Math.ceil(viewRows.length / PAGE_SIZE)
+  $('pages').hidden = total <= 1
+  $('previous').disabled = page === 0
+  $('next').disabled = page === total - 1
+  $('pageNumber').textContent = (page + 1) + ' / ' + total
+}
+function draw() {
+  controls()
+  showError(failure)
+  updateStatus()
+  renderReview()
+}
+
+async function evaluate(resetView = true) {
+  revision++
+  clearTimeout(updateTimer)
+  updateTimer = null
+  result = null
+  preview = null
+  failure = null
+  notice = null
+  if (resetView) { filter = 'all'; page = 0 }
+  try {
+    if (!supported) throw problem('unsupported')
+    if (index) {
+      result = match(index, list.value, choices)
+      if (choices.size) {
+        const active = new Set(result.rows.filter(r => r.options).map(r => r.key))
+        for (const key of choices.keys()) if (!active.has(key)) choices.delete(key)
+      }
+      if (result.files.length) {
+        const current = result
+        const step = inspectBatch(current.files)
+        let paint = performance.now(), shown = false
+        for (let checked = 128; !(preview = step(128)); checked += 128) {
+          if (performance.now() - paint < 32) continue
+          if (!shown) { draw(); shown = true }
+          status(t('check'), number(checked) + ' / ' + number(current.files.length))
+          if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
+          else await new Promise(resolve => setTimeout(resolve, 0))
+          if (current !== result) return
+          paint = performance.now()
+        }
+      }
+    }
+  } catch (err) { failure = err }
+  draw()
+}
+
+let alignPaste = false
+function edit(event) {
+  revision++
+  if (!event) return evaluate()
+  // Some input methods dispatch a pair of events for *every* pasted line.
+  // Invalidate synchronously, then inspect the new text once per event burst.
+  if (updateTimer || event.inputType === 'insertFromPaste' || event.data?.includes('\n')) {
+    alignPaste = true
+  }
+  if (updateTimer) return
+  result = null
+  preview = null
+  notice = null
+  $('save').disabled = true
+  $('review').inert = true
+  updateTimer = setTimeout(() => {
+    evaluate()
+    if (alignPaste) {
+      list.scrollLeft = 0
+      alignPaste = false
+    }
+  }, 0)
+}
+
+function openModal(title, text) {
+  $('modalTitle').textContent = title
+  $('modalInfo').textContent = text
+  $('modalButtons').replaceChildren()
+  $('modalBody').replaceChildren()
+}
+
+function choose(row) {
+  revision++
+  const select = path => {
+    modal.close()
+    choices.set(row.key, path)
+    evaluate(false)
+    const next = $('rows').querySelector('[data-line="' + row.line + '"] button') ||
+      $('rows').querySelector('button') || $('save')
+    next.focus({preventScroll:true})
+  }
+  openModal(t('selectTitle'), t('selectHint', row.input, number(row.options.length)))
+  const input = element('input', 'path-filter')
+  input.type = 'search'
+  input.placeholder = t('filterPaths')
+  input.setAttribute('aria-label', input.placeholder)
+  const options = element('div','options')
+  if (row.options.length > 8) $('modalBody').append(input)
+  $('modalBody').append(options)
+  function display() {
+    const value = fold(input.value.replaceAll('\\','/'))
+    const found = value ? row.options.filter(f => fold(f.path).includes(value)) : row.options
+    options.replaceChildren()
+    let index = 0
+    function more() {
+      const batch = found.slice(index,index + PAGE_SIZE)
+      for (const file of batch) {
+        const b = button(file.path, 'option', () => select(file.path))
+        b.setAttribute('aria-pressed', String(choices.get(row.key) === file.path))
+        options.append(b)
+      }
+      index += batch.length
+      if (index < found.length) {
+        const b = button(t('showMore'), 'link', () => { b.remove(); more() })
+        options.append(b)
+      }
+    }
+    if (found.length) more()
+    else options.textContent = t('noMatch')
+  }
+  input.addEventListener('input', display)
+  display()
+  $('modalButtons').append(button(t('skip'), 'secondary', () => select('')))
+  modal.showModal()
+  $('modalBody').querySelector('input, button')?.focus()
+}
+
+function reset() {
+  openModal('', '')
+  choices.clear()
+  leaveDemo()
+  list.value = ''
+  directory.value = ''
+  index = null
+  evaluate()
+  list.focus({preventScroll:true})
+}
+function demo() {
+  const files = zh ? [
+    '北区/SKU-0081.csv','北区/说明.txt','南区/说明.txt','报价/清单 024.csv','南区/SKU-0082.csv'
+  ] : [
+    'North/SKU-0081.csv','North/Notes.txt','South/Notes.txt','Quotes/Items 024.csv','South/SKU-0082.csv'
+  ]
+  const entries = files.map(path => ({
+    path, file: new File(['PackByList demo\n' + path + '\n'],path.split('/').at(-1))
+  }))
+  index = buildIndex(t('demoRoot'), entries)
+  list.value = zh ? 'SKU-0081\n说明.txt\n报价/清单 024.csv\n封面.png' :
+    'SKU-0081\nNotes.txt\nQuotes/Items 024.csv\nCover.png'
+  choices.clear()
+  exampleText = list.value
+  example = true
+  evaluate()
+}
+
+function leaveDemo() {
+  if (example && list.value === exampleText) list.value = ''
+  exampleText = ''
+  example = false
+}
+function folderError(err) {
+  awaitingFolder = null
+  index = null
+  choices.clear()
+  leaveDemo()
+  evaluate()
+  showError(err)
+  updateStatus()
+  $('save').disabled = true
+}
+function folderChanged() {
+  const files = directory.files
+  awaitingFolder = null
+  leaveDemo()
+  choices.clear()
+  try {
+    if (!files.length) throw problem('folderEmpty')
+    if (files.length > LIMITS.files) throw problem('tooManyFiles')
+    const root = files[0].webkitRelativePath.split('/')[0]
+    const prefix = root + '/'
+    const entries = Array.from(files, file => {
+      if (!root || !file.webkitRelativePath.startsWith(prefix)) throw problem('folderFailed')
+      return {path: file.webkitRelativePath.slice(prefix.length), file}
+    })
+    index = buildIndex(root, entries)
+    evaluate()
+  } catch (err) {
+    folderError(err)
+  } finally {
+    // Reselecting the same folder should take a fresh snapshot in every browser.
+    directory.value = ''
+  }
+}
+
+function folderStarted(origin) {
+  revision++
+  awaitingFolder = origin
+  notice = null
+  if (origin === 'drop') {
+    // The user has already committed to a different source. A cancelled
+    // browser scan must never make the previous folder downloadable again.
+    index = null
+    choices.clear()
+    leaveDemo()
+    evaluate()
+  } else {
+    controls()
+    updateStatus()
+  }
+}
+function rejectOverlap(event) {
+  event.preventDefault()
+  // Native directory enumeration is asynchronous. There is no operation ID
+  // on its change/cancel events, so retire the input that owns that scan.
+  const old = directory
+  directory = old.cloneNode(false)
+  directory.value = ''
+  old.replaceWith(directory)
+  bindDirectory(directory)
+  folderError(problem('folderConflict'))
+}
+function onDrop(event) {
+  $('drop').classList.remove('over')
+  const items = event.dataTransfer?.items
+  if (!items || !Array.from(items).some(i => i.kind === 'file')) return
+  if (awaitingFolder) return rejectOverlap(event)
+  if (job || event.target !== directory || items.length !== 1 || items[0].webkitGetAsEntry?.()?.isFile) {
+    event.preventDefault()
+    if (!job) folderError(problem('folderOnly'))
+    return
+  }
+  // Use the native directory input. Do not preventDefault on a valid folder drop.
+  folderStarted('drop')
+}
+
+async function paste() {
+  if (job) return
+  list.focus()
+  const request = ++revision
+  try {
+    const text = await navigator.clipboard.readText()
+    if (request !== revision || !text || list.value || job || awaitingFolder) return
+    list.value = text
+    edit()
+  } catch {
+    if (request === revision) status(t('pasteManual'))
+  }
+}
+async function copyMissing() {
+  const request = ++revision
+  const text = result.rows.filter(r => r.kind === 'missing')
+    .map(r => r.input.startsWith(' ') ? '"' + r.input + '"' : r.input).join('\n')
+  try {
+    await navigator.clipboard.writeText(text)
+    if (request === revision) status(t('copied'), '', 'done')
+  } catch {
+    if (request !== revision || modal.open) return
+    openModal(t('missingTitle'), t('copyManual'))
+    const area = element('textarea','missing')
+    area.value = text
+    area.readOnly = true
+    area.setAttribute('aria-label', t('missingTitle'))
+    $('modalBody').append(area)
+    modal.showModal()
+    area.select()
+  }
+}
+
+async function save() {
+  if (job || awaitingFolder || updateTimer || !result?.ready || !preview || failure) return
+  const {files, partial} = result
+  notice = null
+  job = new AbortController()
+  controls()
+  $('progress').value = 0
+  status(t('pending'))
+  try {
+    const zip = await makeZip(files, {
+      signal: job.signal,
+      onProgress: ({count, total, processed, payload}) => {
+        $('progress').value = payload ? processed / payload : count / total
+        status(t('pending'), t('progress', number(count), number(total), bytes(processed)))
+      }
+    })
+    const a = element('a')
+    const url = URL.createObjectURL(zip)
+    a.download = 'PackByList-' + files.length + (partial ? '-partial' : '') + '.zip'
+    a.href = url
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+    notice = {title: t('requested') + ' · ' + a.download, detail: t('reviewDownload')}
+  } catch (err) {
+    if (job.signal.aborted) notice = {title: t('cancelled')}
+    else showError(err)
+    // Never leave an earlier successful download message visible after a failure.
+  } finally {
+    job = null
+    controls()
+    updateStatus()
+  }
+}
+function requestSave() {
+  if (job || updateTimer || !result?.ready || !preview || failure || awaitingFolder) return
+  revision++
+  if (!result.partial) return save()
+  const c = result.counts
+  openModal(t('partialTitle'), t('partialBody', number(c.matched), number(c.missing), number(c.skipped)))
+  $('modalButtons').append(
+    button(t('cancel'), 'secondary', () => modal.close()),
+    button(t('continue'), 'primary', () => { modal.close(); save() })
+  )
+  modal.showModal()
+}
+
+// Avoid quadratic native editing when an input method inserts multiline text
+// as thousands of individual operations. Preserve any text outside the selection.
+function insertBatch(event, text) {
+  if (!event.cancelable || event.isComposing || !text || text.length < 1024 ||
+      !/[\n\r]/.test(text) || list.disabled) return
+  event.preventDefault()
+  list.setRangeText(text.replace(/\r\n?/g, '\n'), list.selectionStart, list.selectionEnd, 'end')
+  alignPaste = true
+  list.dispatchEvent(new Event('input', {bubbles:true}))
+}
+// A replacement column can belong to a different customer even when some
+// names recur. Keep decisions on local edits only.
+function forgetReplacedList() {
+  if (list.selectionStart === 0 && list.selectionEnd === list.value.length) choices.clear()
+}
+list.addEventListener('beforeinput', event => {
+  forgetReplacedList()
+  if (event.inputType === 'insertText' || event.inputType === 'insertFromPaste') {
+    insertBatch(event, event.data)
+  }
+})
+list.addEventListener('paste', event => {
+  forgetReplacedList()
+  insertBatch(event, event.clipboardData?.getData('text/plain'))
+})
+list.addEventListener('input', edit)
+list.addEventListener('scroll', syncNumbers)
+document.addEventListener('paste', event => {
+  if (job || awaitingFolder || modal.open || event.target === list) return
+  if (list.value || !event.clipboardData) return
+  const text = event.clipboardData.getData('text/plain')
+  if (text) {
+    event.preventDefault()
+    list.value = text
+    list.focus()
+    edit()
+  }
+})
+$('paste').addEventListener('click', paste)
+$('clear').addEventListener('click', () => { list.value = ''; evaluate(); list.focus() })
+$('missingCopy').addEventListener('click', copyMissing)
+$('language').addEventListener('click', () => { zh = !zh; localized() })
+$('sample').addEventListener('click', demo)
+$('reset').addEventListener('click', reset)
+$('save').addEventListener('click', requestSave)
+$('cancel').addEventListener('click', () => job?.abort())
+$('close').addEventListener('click', () => modal.close())
+modal.addEventListener('close', () => { if (!modal.open) openModal('', '') })
+for (const [id, step] of [['previous', -1], ['next', 1]]) {
+  $(id).addEventListener('click', () => {
+    page += step
+    renderPage()
+    $('review').scrollIntoView({block:'start'})
+  })
+}
+function bindDirectory(input) {
+  input.addEventListener('click', event => {
+    if (input !== directory || job) return event.preventDefault()
+    if (awaitingFolder) return rejectOverlap(event)
+    folderStarted('picker')
+  })
+  input.addEventListener('change', () => { if (input === directory) folderChanged() })
+  input.addEventListener('cancel', () => {
+    if (input !== directory) return
+    if (awaitingFolder === 'drop') return folderError(problem('folderCancelled'))
+    awaitingFolder = null
+    evaluate(false)
+  })
+  input.addEventListener('dragenter', () => $('drop').classList.add('over'))
+  input.addEventListener('dragleave', () => $('drop').classList.remove('over'))
+}
+bindDirectory(directory)
+document.addEventListener('dragover', event => {
+  const dt = event.dataTransfer
+  if (dt?.types.includes('Files') && (event.target !== directory || dt.items.length !== 1)) {
+    event.preventDefault()
+  }
+})
+document.addEventListener('drop', onDrop)
+if (!supported) failure = problem('unsupported')
+localized()
+})()
+</script>
+</body>
+</html>
+<!-- PackByList v0.1.0
+MIT License
+
+Copyright (c) 2026 PackByList contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
