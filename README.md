@@ -4,7 +4,9 @@
 
 **Paste a column of filenames, drop a folder and download just the matching originals.** The ZIP keeps the subfolders. You choose between namesakes and see what's missing before you send anything.
 
-**[Get PackByList.html](PackByList.html)** · On GitHub, click **Download raw file**, then double-click the saved HTML in a current desktop browser. No install, sign-in or server. Start with **Try an example** to use synthetic files.
+**[Download PackByList.html](https://github.com/Royom/PackByList/releases/latest/download/PackByList.html)** · [Release notes and checksums](https://github.com/Royom/PackByList/releases/latest)
+
+Double-click the downloaded file to open it in Chrome or Edge. No install, sign-in or server. Start with **Try an example** to use sample files. If you already have the source folder, open [PackByList.html](PackByList.html) directly.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/review.png">
@@ -17,7 +19,7 @@
 2. Drop one folder or click **browse**. Scanning includes subfolders. Your browser may call this “Upload”. The standalone page processes the files locally and also runs offline.
 3. Check the paths, then click **Download ZIP**. If several files match a line, select one or skip it. Missing or skipped items require a separate confirmation and the filename ends in `-partial.zip`.
 
-In the example, choose `North/Notes.txt`. The missing `Cover.png` is intentional. Confirm **Download 3 only** to get a real ZIP with two files in `North/` and one in `Quotes/`. Start over for your own files.
+In the example, choose `North/Notes.txt`. The missing `Cover.png` is intentional. Click **Download 3 only**, then **Download ZIP**. Open the ZIP to find two files in `North/` and one in `Quotes/`. Start over for your own files.
 
 | The list you receive | What goes into the ZIP |
 | --- | --- |

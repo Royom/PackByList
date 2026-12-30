@@ -4,7 +4,9 @@
 
 **粘贴 Excel 里的一列文件名，拖入一个文件夹，把清单上的原件按原目录打包。** 同名时由你选，漏了什么一眼就能看见。
 
-**[获取 PackByList.html](PackByList.html)**。在 GitHub 打开文件后，点右上角的 **Download raw file**，双击保存的 HTML 即可使用。免安装、免登录、可断网。点 **试用示例** 就能用内置文件走完整个流程。
+**[直接下载 PackByList.html](https://github.com/Royom/PackByList/releases/latest/download/PackByList.html)** · [版本说明与校验文件](https://github.com/Royom/PackByList/releases/latest)
+
+下载后用 Chrome 或 Edge 打开。免安装、免登录、可断网。点 **试用示例** 就能用内置文件走完整个流程。已有源码的用户可以直接双击根目录下的 [PackByList.html](PackByList.html)。
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/example.zh-CN.png">
